@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIFFERENCE DISTRICT — 864 boards · 27 districts · 18 tricks · 12 modes · 72 achievements</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #10101e; color: #f2f0ff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { background:
+    radial-gradient(900px 420px at 15% -5%, #53348366, transparent 60%),
+    radial-gradient(900px 420px at 85% -5%, #0e7c8666, transparent 60%), #10101e; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 14px 18px 28px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 22px; }
+  h1 { margin: 0; font-size: clamp(30px, 4.6vw, 52px); letter-spacing: 1px; line-height: 1;
+    background: linear-gradient(90deg, #ffd60a, #ff70a6, #70d6ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { font-size: clamp(14px, 1.8vw, 19px); color: #d9d4ff; margin: 4px 0 0; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .count { background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 12px;
+    padding: 7px 13px; text-align: center; min-width: 86px; }
+  .count b { display: block; font-size: 24px; color: #ffd60a; line-height: 1.05; }
+  .count span { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #bdb6ea; }
+  #modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 10px; }
+  .mode { cursor: pointer; border: 2px solid #ffffff22; background: #1b1b30; color: #eeeaff;
+    border-radius: 13px; padding: 8px 10px; text-align: left; font: inherit; }
+  .mode:hover { border-color: #ffd60a88; transform: translateY(-1px); }
+  .mode.active { border-color: #ffd60a; background: #2c2450; box-shadow: 0 0 0 2px #ffd60a33, 0 6px 18px #0008; }
+  .mode .ic { font-size: 18px; color: #ffd60a; margin-right: 6px; }
+  .mode b { font-size: 14.5px; }
+  .mode small { display: block; color: #a49fd0; font-size: 11.5px; margin-top: 2px; }
+  #hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .pill { background: #1b1b30; border: 1px solid #ffffff26; border-radius: 999px;
+    padding: 7px 15px; font-size: 15px; }
+  .pill b { color: #ffd60a; font-size: 18px; }
+  .pill.remain b { color: #22ff88; font-size: 22px; }
+  .pill.warn b { color: #ff5d73; }
+  button.act { cursor: pointer; font: inherit; font-weight: 700; border-radius: 999px;
+    border: 2px solid #ffd60a; background: #ffd60a; color: #241a00; padding: 7px 18px; font-size: 15px; }
+  button.act.ghost { background: transparent; color: #ffd60a; }
+  button.act:disabled { opacity: 0.4; cursor: default; }
+  #stage { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .frame { position: relative; border-radius: 16px; overflow: hidden;
+    border: 3px solid #ffffff2e; box-shadow: 0 14px 34px #000a; background: #222; }
+  .frame.shake { animation: shake 0.35s; }
+  @keyframes shake { 25% { transform: translateX(-7px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  canvas.board { display: block; width: 100%; aspect-ratio: 4 / 3; cursor: crosshair; }
+  .frame .cap { position: absolute; right: 10px; bottom: 8px; background: #000a; color: #fff;
+    border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; }
+  #banner { min-height: 30px; text-align: center; font-size: 19px; font-weight: 800; color: #22ff88; margin: 10px 0 2px; }
+  #districts { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px; scrollbar-width: thin; }
+  .district { flex: 0 0 auto; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700;
+    color: #d9d4ff; background: #1b1b30; border: 1.5px solid #ffffff26; border-radius: 999px; padding: 6px 12px; }
+  .district.active { border-color: #70d6ff; color: #70d6ff; background: #17303e; }
+  .district .done { color: #22ff88; }
+  #panels { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .panel { background: #17172a; border: 1px solid #ffffff1f; border-radius: 15px; padding: 13px 16px; }
+  .panel h2 { margin: 0 0 8px; font-size: 16px; letter-spacing: 0.5px; color: #ffd60a; }
+  .panel p, .panel li { color: #c9c3ee; font-size: 13.5px; line-height: 1.55; }
+  .panel ul { margin: 0; padding-left: 18px; }
+  .trickgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 12.5px; color: #c9c3ee; }
+  .trickgrid b { color: #fff; }
+  .achgrid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .ach { aspect-ratio: 1; border-radius: 6px; background: #ffffff14; display: grid; place-items: center;
+    font-size: 13px; color: #6d679e; }
+  .ach.on { background: linear-gradient(135deg, #ffd60a, #ff9770); color: #3a2400; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 90px);
+    background: linear-gradient(90deg, #ffd60a, #ff9770); color: #2b1a00; font-weight: 800;
+    border-radius: 14px; padding: 13px 22px; font-size: 16px; box-shadow: 0 16px 40px #000c;
+    transition: transform 0.35s; z-index: 9; max-width: 92vw; text-align: center; }
+  #toast.show { transform: translate(-50%, 0); }
+  footer { color: #8d87bb; font-size: 13px; text-align: center; margin-top: 16px; line-height: 1.6; }
+  kbd { background: #ffffff1c; border-radius: 5px; padding: 1px 7px; font-family: inherit; }
+  @media (max-width: 900px) {
+    #modes { grid-template-columns: repeat(3, 1fr); }
+    #panels { grid-template-columns: 1fr; }
+    #stage { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>DIFFERENCE DISTRICT</h1>
+      <p class="tagline">Two twin pictures. <b>Click every spot where they disagree.</b> 18 sneaky tricks hide in 27 districts.</p>
+    </div>
+    <div class="counts" id="counts"></div>
+  </header>
+  <nav id="modes" aria-label="Game modes"></nav>
+  <div id="hud"></div>
+  <div id="stage">
+    <div class="frame" id="frameL"><canvas class="board" id="cvL" width="640" height="480"></canvas><span class="cap">PICTURE A</span></div>
+    <div class="frame" id="frameR"><canvas class="board" id="cvR" width="640" height="480"></canvas><span class="cap">PICTURE B</span></div>
+  </div>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="districts" aria-label="Districts"></div>
+  <section id="panels">
+    <div class="panel"><h2>HOW TO PLAY</h2>
+      <p>Click a difference on <b>either</b> picture — a green ring marks it on both.
+      The counter above the pictures shows how many remain. Wrong taps break your streak
+      and cost points; hints cost 150 and pulse the hiding place.</p>
+      <ul>
+        <li><kbd>H</kbd> hint · <kbd>N</kbd> next board · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
+        <li>Fast finds build a streak multiplier up to ×5.</li>
+        <li>Clear a board for up to ★★★ — speed, accuracy and no-hint play earn stars.</li>
+      </ul>
+    </div>
+    <div class="panel"><h2>THE 18 TRICKS</h2><div class="trickgrid" id="tricks"></div></div>
+    <div class="panel"><h2 id="achTitle">ACHIEVEMENTS</h2>
+      <div class="achgrid" id="achievements"></div>
+      <p id="achNext"></p>
+    </div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<div id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
