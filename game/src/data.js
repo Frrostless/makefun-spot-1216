@@ -1,8 +1,9 @@
 // DIFFERENCE DISTRICT — content tables.
-// 27 districts x 32 seeded boards = 864 boards. 18 tricks, 12 modes, 72 achievements.
+// 40 districts x 40 seeded boards = 1,600 boards. 24 tricks, 16 modes,
+// 96 achievements, 6 backdrop biomes and 6 skies (weather / time of day).
 // Every number on the title screen is counted from these tables at runtime.
 
-export const BOARDS_PER_DISTRICT = 32;
+export const BOARDS_PER_DISTRICT = 40;
 
 const D = (name, tag, sky, ground, ink, props, glyphs, sign) =>
   ({ name, tag, sky, ground, ink, props, glyphs, sign });
@@ -60,8 +61,65 @@ export const DISTRICTS = [
     ["train", "sign", "star", "lamp", "cat", "window", "arrow", "ticket"], "➜✦●★", "LINE 2"),
   D("Honey Apiary", "golden hours, busy wings", ["#fff0b8", "#f7c948"], "#8a6d2e", "#40340d",
     ["hive", "bee", "flower", "jar", "tree", "sun", "sign", "basket"], "✿☀✦●", "HONEY"),
+  D("Lantern Ferry Dock", "the last ferry carries paper moons", ["#123a5e", "#2a7a9e"], "#14424a", "#eafcff",
+    ["boat", "lantern", "buoy", "gull", "crate", "wave", "anchor", "barrel", "flag", "moon"], "⚓☾✦●", "FERRY"),
+  D("Windmill Meadows", "four sails turning over clover", ["#bfe8f7", "#7ec8a9"], "#5a8a4a", "#1e3a24",
+    ["windmill", "tree", "flower", "bee", "sun", "house", "bird", "basket", "cloud", "sign"], "✿☀✦●", "MEADOW"),
+  D("Volcano Observatory", "watching the mountain breathe", ["#3a1a2e", "#a03a3a"], "#4a2a24", "#ffe6d9",
+    ["peak", "telescope", "star", "crystal", "rock", "lamp", "flag", "moon", "book", "sign"], "▲★✦●", "VOLCANO"),
+  D("Sandcastle Shore", "towers the tide negotiates with", ["#aee3f5", "#f7d9a0"], "#e8c98a", "#3a2c14",
+    ["shell", "crab", "umbrella", "wave", "sun", "flag", "boat", "star", "pearl", "jar"], "☀✦●◆", "SHORE"),
+  D("Greenhouse Arcade", "glass roofs, jungle rules", ["#d9f2c9", "#6eb87a"], "#3a6e3f", "#17301c",
+    ["plant", "flower", "butterfly", "bee", "tree", "lamp", "jar", "frog", "sign", "sun"], "✿☀✦●", "GLASSHOUSE"),
+  D("Ice Rink Carnival", "skates, cocoa and string lights", ["#cfe0f7", "#8ab0e3"], "#eaf2fb", "#1d2c52",
+    ["skier", "snowman", "flag", "lamp", "pine", "star", "tent", "cup", "bell", "moon"], "★☾✦●", "RINK"),
+  D("Canyon Train Yard", "red rock, iron timetable", ["#f7c98a", "#d9764a"], "#9e5638", "#3d1e0f",
+    ["train", "cactus", "sign", "barrel", "sun", "rock", "flag", "crate", "bird", "wheel"], "☀▲✦●", "CANYON"),
+  D("Floating Garden Isles", "bridges between small green skies", ["#b8e0f7", "#7ab8e3"], "#4a8a5e", "#173a2c",
+    ["cloud", "tree", "flower", "balloon", "bird", "bridge", "lantern", "star", "waterfall", "house"], "✿★✦☾", "ISLES"),
+  D("Clocktower Square", "every hour strikes twice here", ["#f2d9b8", "#c98a6e"], "#6e4a3a", "#33200f",
+    ["tower", "bell", "gear", "lamp", "sign", "cat", "bicycle", "window", "flag", "moon"], "⚙☾✦●", "SQUARE"),
+  D("Coral Lighthouse", "a striped keeper of shallow water", ["#8ad9e8", "#2a8ab0"], "#1e6e7a", "#f2feff",
+    ["lighthouse", "wave", "fish", "shell", "gull", "boat", "star", "coral", "lamp", "flag"], "⚓★✦●", "LIGHTHOUSE"),
+  D("Autumn Maze Gardens", "hedges that rearrange at dusk", ["#f7d3a3", "#b85e3a"], "#5e6e2e", "#2e240f",
+    ["tree", "leaf", "hedge", "sign", "pumpkin", "lantern", "cat", "stone", "flower", "owl"], "✿☾✦●", "MAZE"),
+  D("Neon Noodle Alley", "steam, slurp, repeat", ["#24143e", "#8a2d6e"], "#2c1c3a", "#ffe6f2",
+    ["sign", "bowl", "lantern", "cat", "umbrella", "bicycle", "lamp", "steam", "window", "star"], "★✿✦●", "NOODLES"),
+  D("Aurora Observatory", "green curtains over the snowfield", ["#0e2a3e", "#1e6e5e"], "#e8f4f8", "#eafff2",
+    ["telescope", "star", "moon", "pine", "igloo", "lamp", "flag", "crystal", "owl", "cabin"], "★☾✦◆", "AURORA"),
   D("Final District: Mirror City", "every window disagrees politely", ["#1a1a2e", "#533483"], "#16162a", "#f5f0ff",
-    ["tower", "window", "moon", "star", "sign", "lamp", "cat", "bridge"], "☾★✦◆", "MIRROR"),
+    ["tower", "window", "moon", "star", "sign", "lamp", "cat", "bridge", "crystal", "owl"], "☾★✦◆", "MIRROR"),
+];
+
+// Six backdrop biomes: the place behind the props changes with the district,
+// so a harbor board never looks like a desert board wearing a new sign.
+// Assigned in district order; the atlas strip colours districts by biome.
+export const BIOMES = [
+  { id: "city", name: "City rooftops", color: "#ff70a6" },
+  { id: "harbor", name: "Harbor water", color: "#70d6ff" },
+  { id: "forest", name: "Forest clearing", color: "#06d6a0" },
+  { id: "desert", name: "Desert dunes", color: "#ffb703" },
+  { id: "snow", name: "Snowfield", color: "#caf0f8" },
+  { id: "cavern", name: "Cavern & space", color: "#c77dff" },
+];
+const BIOME_OF = [
+  "harbor", "city", "desert", "city", "forest", "city", "snow", "city",
+  "harbor", "city", "snow", "city", "city", "forest", "city", "desert",
+  "city", "forest", "cavern", "forest", "harbor", "city", "cavern", "forest",
+  "cavern", "forest", "harbor", "forest", "desert", "harbor", "forest", "snow",
+  "desert", "forest", "city", "harbor", "forest", "city", "snow", "city",
+];
+DISTRICTS.forEach((d, i) => { d.biome = BIOME_OF[i % BIOME_OF.length]; });
+
+// Six skies: every board is played under one, painted identically on both
+// pictures (rain and snow are seeded, never a hidden difference).
+export const CONDITIONS = [
+  { id: "dawn", name: "Dawn", icon: "◐" },
+  { id: "noon", name: "Noon", icon: "☀" },
+  { id: "dusk", name: "Dusk", icon: "◑" },
+  { id: "starlight", name: "Starlight", icon: "★" },
+  { id: "rain", name: "Rain", icon: "☂" },
+  { id: "snowfall", name: "Snowfall", icon: "❄" },
 ];
 
 export const PALETTES = [
@@ -92,6 +150,12 @@ export const TRICKS = [
   { id: "hop", name: "Hop", hint: "jumped up or sank down" },
   { id: "spin", name: "Spin", hint: "turned upside down" },
   { id: "crown", name: "Crown", hint: "gained or lost a little crown star" },
+  { id: "ribbon", name: "Ribbon", hint: "a bow appeared or slipped away" },
+  { id: "polka", name: "Polka", hint: "spots bloomed or faded" },
+  { id: "orbit", name: "Orbit", hint: "a ring started circling it" },
+  { id: "squish", name: "Squish", hint: "flattened like a stepped-on cake" },
+  { id: "sparkle", name: "Sparkle", hint: "it began to glitter" },
+  { id: "halftone", name: "Halftone", hint: "half of it changed shade" },
 ];
 
 export const MODES = [
@@ -106,23 +170,31 @@ export const MODES = [
   { id: "micro", name: "Micro Differences", icon: "◎", diffs: 10, seconds: 0, hints: 2, lives: 0, blurb: "tiny changes, dense scenes" },
   { id: "giant", name: "Giant Props", icon: "▲", diffs: 6, seconds: 0, hints: 2, lives: 0, blurb: "few props, huge and sneaky" },
   { id: "nohint", name: "No-Hint Honor", icon: "★", diffs: 8, seconds: 240, hints: 0, lives: 0, blurb: "pure eyes, double stars" },
-  { id: "marathon", name: "27-District Marathon", icon: "♞", diffs: 7, seconds: 0, hints: 2, lives: 0, blurb: "one board in every district" },
+  { id: "marathon", name: "40-District Marathon", icon: "♞", diffs: 7, seconds: 0, hints: 2, lives: 0, blurb: "one board in every district" },
+  { id: "expert", name: "Expert Fifteen", icon: "♛", diffs: 15, seconds: 300, hints: 1, lives: 0, blurb: "fifteen differences, five minutes" },
+  { id: "junior", name: "Junior Hunt", icon: "☺", diffs: 4, seconds: 0, hints: 5, lives: 0, blurb: "giant props, gentle count" },
+  { id: "storm", name: "Storm Watch", icon: "☂", diffs: 9, seconds: 150, hints: 1, lives: 0, blurb: "every board in rain or snow" },
+  { id: "atlas", name: "Grand Atlas", icon: "✦", diffs: 8, seconds: 0, hints: 2, lives: 0, blurb: "walk all 40 districts in order" },
 ];
 
-// 12 families x 6 tiers = 72 achievements, all checked against the save file.
+// 16 families x 6 tiers = 96 achievements, all checked against the save file.
 const FAMILIES = [
   ["found", "Difference Hunter", "find {n} differences in total", [10, 50, 150, 400, 1000, 2500]],
   ["boards", "Board Walker", "clear {n} boards", [1, 5, 15, 40, 100, 250]],
   ["perfect", "Clean Hands", "clear {n} boards with no wrong tap", [1, 3, 10, 25, 60, 150]],
   ["fast", "Bell Beater", "clear {n} timed boards", [1, 3, 10, 25, 60, 120]],
   ["streak", "Hot Streak", "reach a find streak of {n}", [3, 5, 7, 9, 12, 15]],
-  ["districts", "District Native", "clear boards in {n} different districts", [1, 5, 10, 18, 24, 27]],
+  ["districts", "District Native", "clear boards in {n} different districts", [1, 5, 12, 22, 32, 40]],
   ["stars", "Star Collector", "earn {n} stars", [3, 15, 45, 120, 300, 750]],
   ["hints", "Hint Economist", "clear {n} boards without a hint", [1, 5, 15, 40, 100, 200]],
   ["versus", "Duelist", "finish {n} pass-and-play duels", [1, 3, 8, 20, 50, 100]],
   ["daily", "Daily Regular", "clear {n} daily boards", [1, 3, 7, 14, 30, 60]],
   ["score", "Score Baron", "reach {n} lifetime score", [1000, 5000, 15000, 40000, 100000, 250000]],
-  ["tricks", "Trick Scholar", "spot {n} different trick types", [3, 6, 10, 14, 17, 18]],
+  ["tricks", "Trick Scholar", "spot {n} different trick types", [3, 7, 12, 17, 21, 24]],
+  ["modes", "Mode Explorer", "clear boards in {n} different modes", [1, 3, 6, 10, 13, 16]],
+  ["weather", "Weather Watcher", "clear boards under {n} different skies", [1, 2, 3, 4, 5, 6]],
+  ["grand", "Grand Hunt", "clear {n} boards with 12+ differences", [1, 3, 8, 20, 50, 100]],
+  ["atlas", "Atlas Walker", "clear {n} marathon or atlas boards", [1, 5, 15, 40, 80, 160]],
 ];
 const TIER_NAMES = ["I", "II", "III", "IV", "V", "VI"];
 
@@ -134,4 +206,4 @@ export const ACHIEVEMENTS = FAMILIES.flatMap(([stat, title, text, tiers]) =>
   })));
 
 export const TOTAL_BOARDS = DISTRICTS.length * BOARDS_PER_DISTRICT;
-export const TITLE = `DIFFERENCE DISTRICT — spot what changed between twin pictures · ${TOTAL_BOARDS} boards · ${DISTRICTS.length} districts · ${TRICKS.length} tricks · ${MODES.length} modes · ${ACHIEVEMENTS.length} achievements`;
+export const TITLE = `DIFFERENCE DISTRICT — ${DISTRICTS.length} districts · ${TOTAL_BOARDS.toLocaleString("en-US")} boards · ${TRICKS.length} tricks · ${MODES.length} modes · ${ACHIEVEMENTS.length} achievements`;

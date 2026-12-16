@@ -1,6 +1,9 @@
-// Vector painting: a layered place worth studying — sky, far ridge, a row
-// of lit buildings on the horizon, a paved plaza in front — plus one painter
-// per prop family. Props stand on the scene's shelves (see board.js).
+// Vector painting: a layered place worth studying. Six backdrop biomes
+// (city rooftops, harbor water, forest clearing, desert dunes, snowfield,
+// cavern & space) so the 40 districts are visibly different places, six
+// skies (dawn / noon / dusk / starlight / rain / snowfall) painted
+// identically on both pictures, plus one painter per prop family.
+// Props stand on the scene's shelves (see board.js).
 // All art is drawn with canvas paths at runtime; no images, no network.
 
 // Deterministic backdrop dice: same district + board, same place, both panels.
@@ -41,6 +44,12 @@ function paintBackdrop(ctx, w, h, board) {
   ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 3.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "rgba(255,246,214,0.95)";
   ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+
+  if (d.biome && d.biome !== "city") {
+    paintBiome(ctx, w, h, board, rnd);
+    paintSign(ctx, w, h, board);
+    return;
+  }
 
   // Far ridge: two rolling silhouette layers behind the buildings.
   for (const [base, amp, alpha] of [[0.50, 0.10, 0.16], [0.545, 0.07, 0.24]]) {
@@ -137,14 +146,146 @@ function paintBackdrop(ctx, w, h, board) {
     }
   }
 
-  // Hanging district sign, top-left of each picture.
+  paintSign(ctx, w, h, board);
+}
+
+// Hanging district sign, top-left of each picture.
+function paintSign(ctx, w, h, board) {
+  const d = board.district;
   ctx.fillStyle = "rgba(10,10,20,0.62)";
-  roundRect(ctx, 10, 10, Math.min(w * 0.40, 180), 32, 8); ctx.fill();
+  roundRect(ctx, 10, 10, Math.min(w * 0.46, 215), 32, 8); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = d.ink;
   ctx.font = `700 ${Math.max(13, w * 0.030)}px system-ui, sans-serif`;
   ctx.textBaseline = "middle";
-  ctx.fillText(`${d.sign} · ${board.sideLabel || ""}`, 20, 27);
+  const sky = board.condition ? ` ${board.condition.icon}` : "";
+  ctx.fillText(`${d.sign} · ${board.sideLabel || ""}${sky}`, 20, 27);
+}
+
+// Non-city biomes: horizon band + ground, same shelves for props, but the
+// place itself changes — water, tree line, dunes, snow hills, cave mouth.
+function paintBiome(ctx, w, h, board, rnd) {
+  const d = board.district;
+  const ground = ctx.createLinearGradient(0, h * HORIZON, 0, h);
+  ground.addColorStop(0, shade(d.ground, 0.12));
+  ground.addColorStop(1, shade(d.ground, -0.18));
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, h * HORIZON, w, h * (1 - HORIZON));
+
+  if (d.biome === "harbor") {
+    // Open water to the horizon, wave glints, distant sail silhouettes,
+    // then dock planks in front where the ground shelves stand.
+    ctx.fillStyle = shade(d.sky[1], -0.05);
+    ctx.fillRect(0, h * 0.40, w, h * 0.30);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * w, y = h * (0.43 + rnd() * 0.24), len = w * (0.02 + rnd() * 0.04);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = w * (0.08 + rnd() * 0.84), y = h * (0.44 + rnd() * 0.10), s = h * (0.05 + rnd() * 0.04);
+      ctx.fillStyle = "rgba(12,20,36,0.75)";
+      ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x, y - s * 1.6); ctx.lineTo(x + s * 0.9, y); ctx.closePath(); ctx.fill();
+      ctx.fillRect(x - s * 0.7, y, s * 1.7, s * 0.22);
+    }
+    ctx.strokeStyle = "rgba(0,0,0,0.30)"; ctx.lineWidth = 3;
+    for (const fy of [0.74, 0.84, 0.95]) {
+      ctx.beginPath(); ctx.moveTo(0, h * fy); ctx.lineTo(w, h * fy); ctx.stroke();
+    }
+    for (let i = 0; i <= 8; i++) {
+      ctx.beginPath(); ctx.moveTo(w * (i / 8), h * 0.70); ctx.lineTo(w * (i / 8), h); ctx.stroke();
+    }
+  } else if (d.biome === "forest") {
+    // Two tree lines, nearer one darker, grass tufts on the clearing.
+    for (const [base, size, alpha] of [[0.52, 0.16, 0.35], [0.58, 0.22, 0.55]]) {
+      ctx.fillStyle = `rgba(10,40,24,${alpha})`;
+      for (let x = -w * 0.04; x < w * 1.04; x += w * (0.055 + rnd() * 0.03)) {
+        const th = h * size * (0.8 + rnd() * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x, h * base); ctx.lineTo(x + w * 0.035, h * base - th);
+        ctx.lineTo(x + w * 0.07, h * base); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + w * 0.035, h * base - th * 0.72, w * 0.032, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.strokeStyle = "rgba(20,70,30,0.55)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * w, y = h * (0.62 + rnd() * 0.36), s = 4 + (y / h - 0.6) * 14;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * 0.3, y - s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.3, y - s * 0.9); ctx.stroke();
+    }
+  } else if (d.biome === "desert") {
+    // Layered dunes with lit crests, a few cactus silhouettes.
+    for (const [base, amp, k] of [[0.56, 0.10, 0.22], [0.66, 0.09, 0.08], [0.80, 0.08, -0.08]]) {
+      ctx.fillStyle = shade(d.ground, k);
+      ctx.beginPath(); ctx.moveTo(0, h);
+      ctx.lineTo(0, h * base);
+      for (let i = 1; i <= 4; i++) {
+        ctx.quadraticCurveTo(w * (i / 4 - 0.125), h * (base - amp * (0.5 + rnd())),
+          w * (i / 4), h * (base - amp * rnd() * 0.5));
+      }
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(30,70,40,0.8)";
+    for (let i = 0; i < 5; i++) {
+      const x = w * (0.06 + rnd() * 0.88), y = h * (0.58 + rnd() * 0.16), s = h * (0.06 + rnd() * 0.05);
+      roundRect(ctx, x - s * 0.12, y - s, s * 0.24, s, s * 0.12); ctx.fill();
+      roundRect(ctx, x - s * 0.45, y - s * 0.72, s * 0.18, s * 0.45, s * 0.09); ctx.fill();
+      roundRect(ctx, x + s * 0.27, y - s * 0.85, s * 0.18, s * 0.5, s * 0.09); ctx.fill();
+    }
+  } else if (d.biome === "snow") {
+    // White hills, pine silhouettes, sparkle drifts.
+    for (const [base, amp, col] of [[0.54, 0.09, "rgba(210,230,248,0.9)"], [0.66, 0.07, "rgba(240,248,255,0.95)"]]) {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h * base);
+      for (let i = 1; i <= 4; i++) {
+        ctx.quadraticCurveTo(w * (i / 4 - 0.125), h * (base - amp * (0.5 + rnd())),
+          w * (i / 4), h * (base - amp * rnd() * 0.4));
+      }
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(16,52,64,0.85)";
+    for (let x = -w * 0.02; x < w * 1.02; x += w * (0.07 + rnd() * 0.05)) {
+      const th = h * (0.14 + rnd() * 0.10), y = h * 0.60;
+      ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x + w * 0.03, y - th); ctx.lineTo(x + w * 0.06, y);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    for (let i = 0; i < 60; i++) {
+      ctx.beginPath();
+      ctx.arc(rnd() * w, h * (0.62 + rnd() * 0.36), 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+  } else { // cavern & space
+    // Cave mouth arch with stalactites, glowing crystals, dark floor.
+    ctx.fillStyle = "rgba(8,6,20,0.88)";
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(w, h * 0.30);
+    for (let i = 6; i >= 0; i--) {
+      const x = w * (i / 6);
+      ctx.lineTo(x - w * 0.04, h * (0.30 + rnd() * 0.16));
+      ctx.lineTo(x - w * 0.08, h * 0.28);
+    }
+    ctx.lineTo(0, h * 0.30); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 22; i++) {
+      const x = rnd() * w, y = h * (0.60 + rnd() * 0.34), s = h * (0.03 + rnd() * 0.06);
+      ctx.fillStyle = i % 2 ? "rgba(199,125,255,0.75)" : "rgba(112,214,255,0.75)";
+      ctx.beginPath();
+      ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.4, y); ctx.lineTo(x - s * 0.4, y);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 70; i++) {
+      ctx.beginPath(); ctx.arc(rnd() * w, rnd() * h * 0.45, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Scattered ground detail, fixed for both pictures.
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * w, y = h * (HORIZON + 0.06 + rnd() * 0.40);
+    const s = 2 + (y / h - HORIZON) * 9;
+    ctx.fillStyle = rnd() < 0.6 ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.15)";
+    ctx.beginPath(); ctx.ellipse(x, y, s, s * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 export function paintScene(ctx, w, h, board, props, marks, side) {
@@ -153,6 +294,7 @@ export function paintScene(ctx, w, h, board, props, marks, side) {
 
   const sorted = [...props].sort((a, b) => a.y - b.y);
   for (const p of sorted) paintProp(ctx, w, h, p, d);
+  paintSky(ctx, w, h, board);
 
   // Found markers: pulsing ring + check badge on both pictures.
   const t = performance.now() / 500;
@@ -167,6 +309,48 @@ export function paintScene(ctx, w, h, board, props, marks, side) {
     ctx.fillStyle = "#06351c"; ctx.font = "900 13px system-ui";
     ctx.textAlign = "center"; ctx.fillText("✓", x + r * 0.72, y - r * 0.72 + 1);
     ctx.textAlign = "left";
+  }
+}
+
+// The board's sky, painted over both pictures from its own seed so rain,
+// snow and stars land in exactly the same spots left and right.
+function paintSky(ctx, w, h, board) {
+  const id = board.condition?.id;
+  if (!id || id === "noon") return;
+  let seed = 2166136261;
+  const text = `sky#${board.district.name}#${board.boardIndex}#${id}`;
+  for (let i = 0; i < text.length; i++) { seed ^= text.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+  let a = seed >>> 0 || 1;
+  const rnd = () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  if (id === "dawn" || id === "dusk") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, id === "dawn" ? "rgba(255,170,120,0.20)" : "rgba(120,60,160,0.22)");
+    g.addColorStop(1, "rgba(255,120,90,0.06)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  } else if (id === "starlight") {
+    ctx.fillStyle = "rgba(8,10,40,0.28)"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    for (let i = 0; i < 110; i++) {
+      ctx.beginPath(); ctx.arc(rnd() * w, rnd() * h * 0.55, rnd() * 1.8 + 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (id === "rain") {
+    ctx.fillStyle = "rgba(40,60,90,0.16)"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(190,225,255,0.75)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let i = 0; i < 130; i++) {
+      const x = rnd() * w, y = rnd() * h, len = 12 + rnd() * 16;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.28, y + len); ctx.stroke();
+    }
+  } else if (id === "snowfall") {
+    ctx.fillStyle = "rgba(220,238,255,0.14)"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    for (let i = 0; i < 150; i++) {
+      ctx.beginPath(); ctx.arc(rnd() * w, rnd() * h, rnd() * 2.6 + 1.2, 0, Math.PI * 2); ctx.fill();
+    }
   }
 }
 
@@ -201,6 +385,9 @@ const FAMILY = {
   bell: "bell", drum: "bell", prize: "star", bolt: "star", skull: "orb", window: "sign",
   chimney: "house", antenna: "sign", plant: "flower", leaf: "flower", globe: "orb",
   ladder: "sign", rope: "wave", skier: "creature", buoy: "orb",
+  windmill: "wheel", crab: "creature", butterfly: "bird", snowman: "creature",
+  lighthouse: "house", telescope: "sign", waterfall: "wave", hedge: "tree",
+  steam: "cloud",
 };
 
 export function paintProp(ctx, w, h, p, district) {
@@ -209,7 +396,7 @@ export function paintProp(ctx, w, h, p, district) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.tilt);
-  ctx.scale(p.flip, 1);
+  ctx.scale(p.flip, p.squish ? 0.60 : 1);
   ctx.globalAlpha = p.alpha;
   if (p.shadow) {
     ctx.fillStyle = "rgba(0,0,0,0.28)";
@@ -229,6 +416,49 @@ export function paintProp(ctx, w, h, p, district) {
   }
   const fam = FAMILY[p.kind] || "orb";
   PAINTERS[fam](ctx, s, p);
+  if (p.halftone) {
+    // Right half of the prop under a translucent second shade.
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2); ctx.clip();
+    ctx.globalAlpha = p.alpha * 0.55;
+    ctx.fillStyle = p.color2;
+    ctx.fillRect(0, -s, s, s * 2);
+    ctx.restore();
+  }
+  if (p.polka) {
+    ctx.fillStyle = p.color2;
+    for (const [dx, dy] of [[-0.45, -0.3], [0.1, -0.55], [0.45, 0.05], [-0.15, 0.35], [0.3, 0.55]]) {
+      ctx.beginPath(); ctx.arc(dx * s, dy * s, s * 0.16, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (p.orbit) {
+    ctx.strokeStyle = p.color2; ctx.lineWidth = s * 0.11;
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 1.25, s * 0.42, -0.35, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#ffd60a";
+    ctx.beginPath(); ctx.arc(s * 1.12, -s * 0.42, s * 0.17, 0, Math.PI * 2); ctx.fill();
+  }
+  if (p.ribbon) {
+    ctx.fillStyle = "#ff2e88"; ctx.strokeStyle = "rgba(10,10,20,0.5)"; ctx.lineWidth = 1.5;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.92);
+      ctx.lineTo(dir * s * 0.62, -s * 1.22);
+      ctx.lineTo(dir * s * 0.62, -s * 0.62);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0, -s * 0.92, s * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (p.sparkle) {
+    ctx.fillStyle = "#fff3a6";
+    for (const [dx, dy, r] of [[-0.95, -0.7, 0.30], [0.95, -0.25, 0.24], [0.55, 0.85, 0.20]]) {
+      ctx.beginPath();
+      ctx.moveTo(dx * s, (dy - r) * s); ctx.lineTo((dx + r * 0.28) * s, (dy - r * 0.28) * s);
+      ctx.lineTo((dx + r) * s, dy * s); ctx.lineTo((dx + r * 0.28) * s, (dy + r * 0.28) * s);
+      ctx.lineTo(dx * s, (dy + r) * s); ctx.lineTo((dx - r * 0.28) * s, (dy + r * 0.28) * s);
+      ctx.lineTo((dx - r) * s, dy * s); ctx.lineTo((dx - r * 0.28) * s, (dy - r * 0.28) * s);
+      ctx.closePath(); ctx.fill();
+    }
+  }
   if (p.stripes) {
     ctx.save();
     ctx.beginPath(); ctx.arc(0, 0, s * 0.92, 0, Math.PI * 2); ctx.clip();

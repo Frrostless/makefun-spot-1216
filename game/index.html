@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DIFFERENCE DISTRICT — 864 boards · 27 districts · 18 tricks · 12 modes · 72 achievements</title>
+<title>DIFFERENCE DISTRICT — 40 districts · 1,600 boards · 24 tricks · 16 modes · 96 achievements</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background: #10101e; color: #f2f0ff;
@@ -24,7 +24,7 @@
      read at thumbnail size: how many remain, how many found, progress dots. */
   #hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 8px; }
   .pill { background: #1b1b30; border: 1px solid #ffffff26; border-radius: 999px;
-    padding: 6px 14px; font-size: 14px; }
+    padding: 6px 11px; font-size: 13.5px; white-space: nowrap; }
   .pill b { color: #ffd60a; font-size: 16px; }
   .pill.remain { background: #06351c; border: 2px solid #22ff88; padding: 4px 18px;
     font-size: 19px; font-weight: 800; letter-spacing: 0.4px; }
@@ -35,10 +35,26 @@
   .pill .dots .todo { color: #5a548a; }
   .pill.warn b { color: #ff5d73; }
   button.act { cursor: pointer; font: inherit; font-weight: 700; border-radius: 999px;
-    border: 2px solid #ffd60a; background: #ffd60a; color: #241a00; padding: 6px 16px; font-size: 14.5px; }
+    border: 2px solid #ffd60a; background: #ffd60a; color: #241a00; padding: 6px 13px; font-size: 14px;
+    white-space: nowrap; }
   button.act.ghost { background: transparent; color: #ffd60a; }
   button.act:disabled { opacity: 0.4; cursor: default; }
   #hud .spacer { flex: 1; }
+  /* Atlas strip: all 40 districts on the first screen, coloured by biome,
+     so the scale of the hunt is visible before the first click. */
+  #atlas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px;
+    background: #14142a; border: 1px solid #ffffff22; border-radius: 12px; padding: 6px 12px; }
+  #atlas .atlasLabel { font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px;
+    color: #ffd60a; white-space: nowrap; }
+  #atlasDots { display: flex; flex-wrap: wrap; gap: 3px; flex-basis: 100%; }
+  .atlasDot { cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 800;
+    width: 26px; height: 20px; border-radius: 6px; padding: 0;
+    background: #1b1b30; color: #d9d4ff; border: 1.5px solid var(--biome, #ffffff33); }
+  .atlasDot:hover { transform: translateY(-1px); }
+  .atlasDot.active { background: var(--biome, #ffd60a); color: #14141f;
+    box-shadow: 0 0 0 2px #ffffff55; }
+  #atlas .legend { margin-left: auto; font-size: 11.5px; color: #a49fd0;
+    white-space: nowrap; }
   /* Twin pictures: the first screen is the game. */
   #stage { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .frame { position: relative; border-radius: 16px; overflow: hidden;
@@ -51,7 +67,7 @@
   #banner { min-height: 28px; text-align: center; font-size: 19px; font-weight: 800; color: #22ff88; margin: 8px 0 2px; }
   /* Mode picker lives below the pictures as compact buttons. */
   #modesTitle { font-size: 14px; letter-spacing: 2px; color: #bdb6ea; margin: 10px 0 6px; }
-  #modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  #modes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; }
   .mode { cursor: pointer; border: 2px solid #ffffff22; background: #1b1b30; color: #eeeaff;
     border-radius: 11px; padding: 6px 9px; text-align: left; font: inherit; }
   .mode:hover { border-color: #ffd60a88; transform: translateY(-1px); }
@@ -71,7 +87,7 @@
   .panel ul { margin: 0; padding-left: 18px; }
   .trickgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 12.5px; color: #c9c3ee; }
   .trickgrid b { color: #fff; }
-  .achgrid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .achgrid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; }
   .ach { aspect-ratio: 1; border-radius: 6px; background: #ffffff14; display: grid; place-items: center;
     font-size: 13px; color: #6d679e; }
   .ach.on { background: linear-gradient(135deg, #ffd60a, #ff9770); color: #3a2400; }
@@ -83,7 +99,8 @@
   footer { color: #8d87bb; font-size: 13px; text-align: center; margin-top: 16px; line-height: 1.6; }
   kbd { background: #ffffff1c; border-radius: 5px; padding: 1px 7px; font-family: inherit; }
   @media (max-width: 900px) {
-    #modes { grid-template-columns: repeat(3, 1fr); }
+    #modes { grid-template-columns: repeat(4, 1fr); }
+    #atlas .legend { display: none; }
     #panels { grid-template-columns: 1fr; }
     #stage { grid-template-columns: 1fr; }
   }
@@ -97,12 +114,13 @@
     <div class="counts" id="counts"></div>
   </header>
   <div id="hud"></div>
+  <div id="atlas" aria-label="District atlas"></div>
   <div id="stage">
     <div class="frame" id="frameL"><canvas class="board" id="cvL" width="640" height="480"></canvas><span class="cap">PICTURE A</span></div>
     <div class="frame" id="frameR"><canvas class="board" id="cvR" width="640" height="480"></canvas><span class="cap">PICTURE B</span></div>
   </div>
   <div id="banner" role="status" aria-live="polite"></div>
-  <h2 id="modesTitle">12 MODES — PICK YOUR HUNT</h2>
+  <h2 id="modesTitle">16 MODES — PICK YOUR HUNT</h2>
   <nav id="modes" aria-label="Game modes"></nav>
   <div id="districts" aria-label="Districts"></div>
   <section id="panels">
@@ -116,7 +134,7 @@
         <li>Clear a board for up to ★★★ — speed, accuracy and no-hint play earn stars.</li>
       </ul>
     </div>
-    <div class="panel"><h2>THE 18 TRICKS</h2><div class="trickgrid" id="tricks"></div></div>
+    <div class="panel"><h2 id="tricksTitle">THE 24 TRICKS</h2><div class="trickgrid" id="tricks"></div></div>
     <div class="panel"><h2 id="achTitle">ACHIEVEMENTS</h2>
       <div class="achgrid" id="achievements"></div>
       <p id="achNext"></p>

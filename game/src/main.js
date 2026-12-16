@@ -1,7 +1,8 @@
 // DIFFERENCE DISTRICT — game controller.
 // First screen is the game itself: one-line title, big remaining counter,
 // twin pictures filling the screen; modes and districts live below.
-import { DISTRICTS, TRICKS, MODES, ACHIEVEMENTS, TOTAL_BOARDS, BOARDS_PER_DISTRICT } from "./data.js";
+import { DISTRICTS, TRICKS, MODES, ACHIEVEMENTS, BIOMES, CONDITIONS,
+  TOTAL_BOARDS, BOARDS_PER_DISTRICT } from "./data.js";
 import { makeBoard, visibleLeft, boardLabel } from "./board.js";
 import { paintScene } from "./paint.js";
 import { sfx, setMuted, isMuted } from "./audio.js";
@@ -13,13 +14,19 @@ const SHOT = params.get("shot");
 const SAVE_KEY = "difference-district-v1";
 const blankSave = () => ({
   stats: { found: 0, boards: 0, perfect: 0, fast: 0, streak: 0, districts: 0,
-    stars: 0, hints: 0, versus: 0, daily: 0, score: 0, tricks: 0 },
-  districtSet: [], trickSet: [], unlocked: [], cleared: {}, best: {},
+    stars: 0, hints: 0, versus: 0, daily: 0, score: 0, tricks: 0,
+    modes: 0, weather: 0, grand: 0, atlas: 0 },
+  districtSet: [], trickSet: [], modeSet: [], weatherSet: [],
+  unlocked: [], cleared: {}, best: {},
 });
 let save = blankSave();
 try {
   const raw = localStorage.getItem(SAVE_KEY);
-  if (raw) save = { ...blankSave(), ...JSON.parse(raw) };
+  if (raw) {
+    const loaded = JSON.parse(raw);
+    save = { ...blankSave(), ...loaded,
+      stats: { ...blankSave().stats, ...(loaded.stats || {}) } };
+  }
 } catch { /* private mode: play without saving */ }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
@@ -48,10 +55,12 @@ const state = {
 
 // ---------- static chrome: counts, mode wall, tricks, achievements ----------
 $("counts").innerHTML = [
-  [TOTAL_BOARDS, "boards"], [DISTRICTS.length, "districts"], [TRICKS.length, "tricks"],
-  [MODES.length, "modes"], [ACHIEVEMENTS.length, "achievements"],
+  [DISTRICTS.length, "districts"], [TOTAL_BOARDS.toLocaleString("en-US"), "boards"],
+  [TRICKS.length, "tricks"], [MODES.length, "modes"],
+  [ACHIEVEMENTS.length, "achievements"], [CONDITIONS.length, "skies"],
 ].map(([n, label]) => `<b>${n}</b> ${label}`).join(" · ");
 $("modesTitle").textContent = `${MODES.length} MODES — PICK YOUR HUNT`;
+$("tricksTitle").textContent = `THE ${TRICKS.length} TRICKS`;
 
 $("modes").innerHTML = MODES.map((m) =>
   `<button class="mode" data-mode="${m.id}"><span class="ic">${m.icon}</span><b>${m.name}</b>` +
@@ -79,6 +88,27 @@ function renderAchievements() {
     : "Every achievement earned. The district bows to you.";
 }
 
+// Atlas strip on the first screen: every district as a numbered chip,
+// coloured by its backdrop biome; click one to travel there.
+function renderAtlas() {
+  const biomeColor = Object.fromEntries(BIOMES.map((b) => [b.id, b.color]));
+  $("atlas").innerHTML =
+    `<span class="atlasLabel">${DISTRICTS.length}-DISTRICT ATLAS</span>` +
+    `<span class="legend">${BIOMES.map((b) =>
+      `<span style="color:${b.color}">■</span> ${b.name}`).join(" · ")}</span>` +
+    `<span id="atlasDots">` + DISTRICTS.map((d, i) =>
+      `<button class="atlasDot ${i === state.district ? "active" : ""}" data-atlas="${i}" ` +
+      `style="--biome:${biomeColor[d.biome]}" title="${i + 1}. ${d.name} — ${d.tag}">${i + 1}</button>`
+    ).join("") + `</span>`;
+}
+$("atlas").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-atlas]");
+  if (!btn) return;
+  state.district = Number(btn.dataset.atlas);
+  sfx.click();
+  startBoard(state.district, state.boardIndex);
+});
+
 function renderDistricts() {
   $("districts").innerHTML = DISTRICTS.map((d, i) => {
     const done = Object.keys(save.cleared).filter((k) => k.startsWith(`${i}:`)).length;
@@ -95,7 +125,8 @@ $("districts").addEventListener("click", (e) => {
 });
 
 $("foot").innerHTML =
-  `${TOTAL_BOARDS} seeded boards across ${DISTRICTS.length} districts — every prop painted in code, ` +
+  `${TOTAL_BOARDS.toLocaleString("en-US")} seeded boards across ${DISTRICTS.length} districts in ` +
+  `${BIOMES.length} biomes under ${CONDITIONS.length} skies — every prop painted in code, ` +
   `every difference one of ${TRICKS.length} named tricks. Progress, stars and achievements save in your browser.`;
 
 // ---------- board lifecycle ----------
@@ -107,7 +138,9 @@ function startBoard(district, boardIndex) {
     state.district = (today.getFullYear() * 372 + (today.getMonth() + 1) * 31 + today.getDate()) % DISTRICTS.length;
     state.boardIndex = today.getDate() % BOARDS_PER_DISTRICT;
   }
-  if (state.mode.id === "marathon") state.boardIndex = state.chain % BOARDS_PER_DISTRICT;
+  if (state.mode.id === "marathon" || state.mode.id === "atlas") {
+    state.boardIndex = state.chain % BOARDS_PER_DISTRICT;
+  }
   state.board = makeBoard(state.district, state.boardIndex, state.mode);
   state.found = 0;
   state.wrong = 0;
@@ -126,6 +159,7 @@ function startBoard(district, boardIndex) {
   document.querySelectorAll(".mode").forEach((el) =>
     el.classList.toggle("active", el.dataset.mode === state.mode.id));
   renderDistricts();
+  renderAtlas();
   banner(`${boardLabel(state.board)} — ${state.board.district.tag}. Find ${state.board.diffs.length} differences!`);
   draw();
   renderHud();
@@ -151,6 +185,8 @@ function toast(text) {
 function checkAchievements() {
   save.stats.districts = save.districtSet.length;
   save.stats.tricks = save.trickSet.length;
+  save.stats.modes = (save.modeSet || []).length;
+  save.stats.weather = (save.weatherSet || []).length;
   for (const a of ACHIEVEMENTS) {
     if (!save.unlocked.includes(a.id) && save.stats[a.stat] >= a.need) {
       save.unlocked.push(a.id);
@@ -170,14 +206,15 @@ function renderHud() {
     ? `<span class="pill">Lives <b>${"♥".repeat(Math.max(0, state.lives))}${"♡".repeat(state.mode.lives - Math.max(0, state.lives))}</b></span>` : "";
   const duel = state.mode.id === "versus"
     ? `<span class="pill">Player ${state.turn} to find · P1 <b>${state.duel[0]}</b> — P2 <b>${state.duel[1]}</b></span>` : "";
-  const chain = state.mode.id === "chain" || state.mode.id === "endless" || state.mode.id === "marathon"
+  const chain = ["chain", "endless", "marathon", "atlas"].includes(state.mode.id)
     ? `<span class="pill">Chain <b>${state.chain}</b></span>` : "";
+  const sky = `<span class="pill">${b.condition.icon} ${b.condition.name}</span>`;
   const dots = "●".repeat(state.found) +
     `<span class="todo">${"○".repeat(remaining())}</span>`;
   $("hud").innerHTML =
     `<span class="pill remain"><b>${remaining()}</b> REMAIN</span>` +
     `<span class="pill found">Found <b>${state.found}/${b.diffs.length}</b> <span class="dots">${dots}</span></span>` +
-    `<span class="pill">${b.district.name} ${b.boardIndex + 1}/${BOARDS_PER_DISTRICT}</span>` +
+    `<span class="pill">${b.district.name} ${b.boardIndex + 1}/${BOARDS_PER_DISTRICT}</span>` + sky +
     `<span class="pill">Score <b>${state.score.toLocaleString("en-US")}</b> · Streak <b>${state.streak}×</b></span>` +
     time + lives + duel + chain +
     `<span class="spacer"></span>` +
@@ -192,7 +229,7 @@ function renderHud() {
 }
 
 function nextBoard() {
-  if (state.mode.id === "marathon") {
+  if (state.mode.id === "marathon" || state.mode.id === "atlas") {
     state.chain = Math.min(state.chain + 1, DISTRICTS.length - 1);
     startBoard(state.chain, state.chain);
   } else if (state.boardIndex + 1 >= BOARDS_PER_DISTRICT) {
@@ -320,6 +357,12 @@ function finishBoard(won, reason = "") {
   if (state.hintsUsed === 0) save.stats.hints++;
   if (state.mode.id === "versus") save.stats.versus++;
   if (state.mode.id === "daily") save.stats.daily++;
+  if (state.board.diffs.length >= 12) save.stats.grand++;
+  if (state.mode.id === "marathon" || state.mode.id === "atlas") save.stats.atlas++;
+  if (!save.modeSet.includes(state.mode.id)) save.modeSet.push(state.mode.id);
+  if (!save.weatherSet.includes(state.board.condition.id)) {
+    save.weatherSet.push(state.board.condition.id);
+  }
   save.stats.streak = Math.max(save.stats.streak, state.bestStreak);
   if (!save.districtSet.includes(state.district)) save.districtSet.push(state.district);
   const key = `${state.district}:${state.boardIndex}`;
@@ -375,7 +418,7 @@ function stageShot() {
   if (!SHOT) return;
   state.mode = MODES.find((m) => m.id === "tour");
   const district = Number(params.get("district") ?? 11); // Night Market
-  const board = Number(params.get("board") ?? 6);
+  const board = Number(params.get("board") ?? 3);
   startBoard(district, board);
   if (SHOT === "modes") {
     // The mode picker lives below the pictures; scroll it into frame.
@@ -406,9 +449,12 @@ function stageShot() {
 }
 
 renderAchievements();
-startBoard(0, 0);
+// Open on the Night Market board from the cover: the first playable screen
+// is the scene the screenshots promise, atlas strip and all.
+startBoard(11, 3);
 stageShot();
 requestAnimationFrame(loop);
 
 // Exposed for local logic tests; harmless in play.
-window.__district = { state, startBoard, MODES, DISTRICTS, TRICKS, ACHIEVEMENTS, TOTAL_BOARDS };
+window.__district = { state, startBoard, MODES, DISTRICTS, TRICKS, ACHIEVEMENTS,
+  BIOMES, CONDITIONS, TOTAL_BOARDS };

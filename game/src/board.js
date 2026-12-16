@@ -3,7 +3,7 @@
 // chosen by what the prop is, so a boat rests on the water line, a lantern
 // hangs over the lane and a cat sits on the pavement. The right picture is
 // the same anchored list with N tricks applied.
-import { DISTRICTS, PALETTES, TRICKS, BOARDS_PER_DISTRICT } from "./data.js";
+import { DISTRICTS, PALETTES, TRICKS, CONDITIONS, BOARDS_PER_DISTRICT } from "./data.js";
 
 export function hashSeed(text) {
   let h = 2166136261;
@@ -26,9 +26,10 @@ const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length) % arr.length];
 // Which shelf of the scene a prop belongs on. Sky things fly, roof things
 // perch on the buildings, everything else stands on the ground.
 const SKY_KINDS = new Set(["sun", "moon", "star", "cloud", "bird", "gull", "balloon",
-  "planet", "rocket", "bat", "bee", "firefly", "cabin", "peak"]);
+  "planet", "rocket", "bat", "bee", "firefly", "cabin", "peak", "butterfly", "steam"]);
 const ROOF_KINDS = new Set(["lantern", "sign", "flag", "window", "antenna", "chimney",
-  "bell", "owl", "torii", "wheel", "gear", "hoop", "arrow", "letter", "ticket", "umbrella"]);
+  "bell", "owl", "torii", "wheel", "gear", "hoop", "arrow", "letter", "ticket", "umbrella",
+  "windmill", "lighthouse", "telescope"]);
 
 // Scene shelves, back to front: baseline y (prop centre), size depth factor,
 // and how many props the shelf holds on a normal board.
@@ -63,8 +64,15 @@ export function makeBoard(districtIndex, boardIndex, mode) {
   const rnd = rngFrom(hashSeed(seedText));
   const rawPalette = PALETTES[Math.floor(rnd() * PALETTES.length)];
   const palette = rawPalette.map((c) => tint(c, district.sky[1], 0.22));
-  const dense = mode.id === "micro" ? 1.35 : mode.id === "giant" ? 0.62 : 1;
-  const scale = mode.id === "giant" ? 1.4 : mode.id === "micro" ? 0.8 : 1;
+  const dense = mode.id === "micro" ? 1.35
+    : mode.id === "giant" || mode.id === "junior" ? 0.62
+    : mode.id === "expert" ? 1.2 : 1;
+  const scale = mode.id === "giant" || mode.id === "junior" ? 1.4
+    : mode.id === "micro" ? 0.8 : 1;
+  // One of six skies per board; Storm Watch forces rain or snowfall.
+  const condition = mode.id === "storm"
+    ? CONDITIONS[4 + ((districtIndex + boardIndex) % 2)]
+    : CONDITIONS[(districtIndex * 7 + boardIndex) % CONDITIONS.length];
 
   // Anchored placement: each shelf takes props that belong there, spread
   // across the width with jitter, nearer shelves drawn bigger (depth).
@@ -119,11 +127,17 @@ export function makeBoard(districtIndex, boardIndex, mode) {
         glow: false,
         outline: rnd() < 0.12,
         crown: rnd() < 0.14,
+        ribbon: rnd() < 0.10,
+        polka: rnd() < 0.10,
+        orbit: rnd() < 0.08,
+        squish: false,
+        sparkle: rnd() < 0.08,
+        halftone: false,
       });
     }
   }
 
-  const diffCount = Math.min(mode.diffs + Math.floor(boardIndex / 12), 12);
+  const diffCount = Math.min(mode.diffs + Math.floor(boardIndex / 12), 15);
   const order = props.map((p) => p.id);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
@@ -150,7 +164,8 @@ export function makeBoard(districtIndex, boardIndex, mode) {
       found: false,
     });
   }
-  return { district, districtIndex, boardIndex, palette, left: props, right, diffs, seedText };
+  return { district, districtIndex, boardIndex, palette, condition,
+    left: props, right, diffs, seedText };
 }
 
 function applyTrick(p, trick, rnd, palette, district, right) {
@@ -189,6 +204,12 @@ function applyTrick(p, trick, rnd, palette, district, right) {
     case "hop": p.y += rnd() < 0.5 ? -0.045 : 0.045; break;
     case "spin": p.tilt += Math.PI; break;
     case "crown": p.crown = !p.crown; break;
+    case "ribbon": p.ribbon = !p.ribbon; break;
+    case "polka": p.polka = !p.polka; break;
+    case "orbit": p.orbit = !p.orbit; break;
+    case "squish": p.squish = true; p.size *= 1.18; break;
+    case "sparkle": p.sparkle = !p.sparkle; break;
+    case "halftone": p.halftone = true; p.color2 = otherColor(); break;
   }
   // "arrive" needs the left picture to lack the prop: handled by caller flag below.
   return p;
@@ -201,5 +222,6 @@ export function visibleLeft(board) {
 }
 
 export function boardLabel(board) {
-  return `${board.district.name} · Board ${board.boardIndex + 1}/${BOARDS_PER_DISTRICT}`;
+  return `${board.district.name} · Board ${board.boardIndex + 1}/${BOARDS_PER_DISTRICT}` +
+    ` · ${board.condition.icon} ${board.condition.name}`;
 }
