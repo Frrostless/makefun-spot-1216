@@ -1,5 +1,6 @@
 // DIFFERENCE DISTRICT — game controller.
-// First screen is the game itself: mode wall, twin pictures, remaining counter.
+// First screen is the game itself: one-line title, big remaining counter,
+// twin pictures filling the screen; modes and districts live below.
 import { DISTRICTS, TRICKS, MODES, ACHIEVEMENTS, TOTAL_BOARDS, BOARDS_PER_DISTRICT } from "./data.js";
 import { makeBoard, visibleLeft, boardLabel } from "./board.js";
 import { paintScene } from "./paint.js";
@@ -49,7 +50,8 @@ const state = {
 $("counts").innerHTML = [
   [TOTAL_BOARDS, "boards"], [DISTRICTS.length, "districts"], [TRICKS.length, "tricks"],
   [MODES.length, "modes"], [ACHIEVEMENTS.length, "achievements"],
-].map(([n, label]) => `<div class="count"><b>${n}</b><span>${label}</span></div>`).join("");
+].map(([n, label]) => `<b>${n}</b> ${label}`).join(" · ");
+$("modesTitle").textContent = `${MODES.length} MODES — PICK YOUR HUNT`;
 
 $("modes").innerHTML = MODES.map((m) =>
   `<button class="mode" data-mode="${m.id}"><span class="ic">${m.icon}</span><b>${m.name}</b>` +
@@ -163,24 +165,26 @@ function checkAchievements() {
 function renderHud() {
   const b = state.board;
   const time = state.mode.seconds
-    ? `<span class="pill ${state.secondsLeft <= 10 ? "warn" : ""}">⏱ <b>${Math.max(0, Math.ceil(state.secondsLeft))}s</b></span>` : "";
+    ? `<span class="pill ${state.secondsLeft <= 10 ? "warn" : ""}">Time <b>${Math.max(0, Math.ceil(state.secondsLeft))}s</b></span>` : "";
   const lives = state.mode.lives
     ? `<span class="pill">Lives <b>${"♥".repeat(Math.max(0, state.lives))}${"♡".repeat(state.mode.lives - Math.max(0, state.lives))}</b></span>` : "";
   const duel = state.mode.id === "versus"
     ? `<span class="pill">Player ${state.turn} to find · P1 <b>${state.duel[0]}</b> — P2 <b>${state.duel[1]}</b></span>` : "";
   const chain = state.mode.id === "chain" || state.mode.id === "endless" || state.mode.id === "marathon"
     ? `<span class="pill">Chain <b>${state.chain}</b></span>` : "";
+  const dots = "●".repeat(state.found) +
+    `<span class="todo">${"○".repeat(remaining())}</span>`;
   $("hud").innerHTML =
-    `<span class="pill remain"><b>${remaining()}</b> differences remain</span>` +
-    `<span class="pill">Found <b>${state.found}/${b.diffs.length}</b></span>` +
-    `<span class="pill">${boardLabel(b)}</span>` +
-    `<span class="pill">Score <b>${state.score.toLocaleString("en-US")}</b></span>` +
-    `<span class="pill">Streak <b>${state.streak}×</b></span>` +
+    `<span class="pill remain"><b>${remaining()}</b> REMAIN</span>` +
+    `<span class="pill found">Found <b>${state.found}/${b.diffs.length}</b> <span class="dots">${dots}</span></span>` +
+    `<span class="pill">${b.district.name} ${b.boardIndex + 1}/${BOARDS_PER_DISTRICT}</span>` +
+    `<span class="pill">Score <b>${state.score.toLocaleString("en-US")}</b> · Streak <b>${state.streak}×</b></span>` +
     time + lives + duel + chain +
-    `<button class="act ghost" id="hintBtn" ${state.hintsLeft <= 0 || state.over ? "disabled" : ""}>💡 Hint (${state.hintsLeft})</button>` +
+    `<span class="spacer"></span>` +
+    `<button class="act ghost" id="hintBtn" ${state.hintsLeft <= 0 || state.over ? "disabled" : ""}>Hint (${state.hintsLeft})</button>` +
     `<button class="act ghost" id="restartBtn">↻ Restart</button>` +
     `<button class="act" id="nextBtn">Next board ➜</button>` +
-    `<button class="act ghost" id="soundBtn">${isMuted() ? "🔇" : "🔊"}</button>`;
+    `<button class="act ghost" id="soundBtn">${isMuted() ? "♪ off" : "♪ on"}</button>`;
   $("hintBtn").onclick = useHint;
   $("restartBtn").onclick = () => startBoard(state.district, state.boardIndex);
   $("nextBtn").onclick = nextBoard;
@@ -285,7 +289,7 @@ function useHint() {
   state.score = Math.max(0, state.score - 150);
   state.hintPulse = { x: target.x, y: target.y, until: performance.now() + 1600 };
   sfx.hint();
-  banner(`💡 Hint: look for a “${target.trickName}” — the gold ring is pulsing there. −150`, "#ffd60a");
+  banner(`Hint: look for a “${target.trickName}” — the gold ring is pulsing there. −150`, "#ffd60a");
   renderHud();
 }
 
@@ -370,11 +374,21 @@ function loop(now) {
 function stageShot() {
   if (!SHOT) return;
   state.mode = MODES.find((m) => m.id === "tour");
-  startBoard(3, 4); // Clockwork Arcade: dense and colorful
+  const district = Number(params.get("district") ?? 11); // Night Market
+  const board = Number(params.get("board") ?? 6);
+  startBoard(district, board);
+  if (SHOT === "modes") {
+    // The mode picker lives below the pictures; scroll it into frame.
+    window.scrollTo(0, Math.max(0, $("modesTitle").offsetTop - 12));
+    return;
+  }
   if (SHOT === "play" || SHOT === "win") {
-    const n = SHOT === "win" ? state.board.diffs.length : 3;
-    for (let i = 0; i < n; i++) {
-      const d = state.board.diffs[i];
+    // Mark found differences spread across the scene's shelves, the way a
+    // real hunt finds them: one high, one mid, one low.
+    const byHeight = [...state.board.diffs].sort((a, b) => a.y - b.y);
+    const picks = SHOT === "win" ? byHeight
+      : [byHeight[0], byHeight[Math.floor(byHeight.length / 2)], byHeight[byHeight.length - 1]];
+    for (const d of picks) {
       d.found = true;
       state.found++;
       state.streak++;
@@ -384,7 +398,7 @@ function stageShot() {
       state.over = true;
       banner("★ Board cleared in 74s — ★★★ +840 bonus. Press Next board ➜");
     } else {
-      banner(`✓ Recolor! +300 — ${remaining()} to go`);
+      banner(`✓ ${picks[picks.length - 1].trickName}! +300 — ${remaining()} to go`);
     }
     draw();
     renderHud();

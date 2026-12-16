@@ -96,13 +96,13 @@ export const TRICKS = [
 
 export const MODES = [
   { id: "tour", name: "District Tour", icon: "◆", diffs: 7, seconds: 0, hints: 3, lives: 0, blurb: "the classic walk, no clock" },
-  { id: "blitz", name: "90-Second Blitz", icon: "⚡", diffs: 8, seconds: 90, hints: 1, lives: 0, blurb: "beat the bell" },
+  { id: "blitz", name: "90-Second Blitz", icon: "»", diffs: 8, seconds: 90, hints: 1, lives: 0, blurb: "beat the bell" },
   { id: "zen", name: "Zen Garden", icon: "✿", diffs: 5, seconds: 0, hints: 9, lives: 0, blurb: "slow eyes, soft light" },
   { id: "survival", name: "Three Strikes", icon: "♥", diffs: 9, seconds: 0, hints: 0, lives: 3, blurb: "three wrong taps end it" },
   { id: "endless", name: "Endless Street", icon: "∞", diffs: 7, seconds: 0, hints: 2, lives: 0, blurb: "board after board, harder" },
   { id: "daily", name: "Daily Board", icon: "☀", diffs: 8, seconds: 180, hints: 2, lives: 0, blurb: "one seed for everyone today" },
-  { id: "versus", name: "Pass & Play Duel", icon: "⚔", diffs: 10, seconds: 0, hints: 0, lives: 0, blurb: "two players alternate finds" },
-  { id: "chain", name: "Challenge Chain", icon: "⛓", diffs: 6, seconds: 120, hints: 1, lives: 0, blurb: "clear boards to extend time" },
+  { id: "versus", name: "Pass & Play Duel", icon: "VS", diffs: 10, seconds: 0, hints: 0, lives: 0, blurb: "two players alternate finds" },
+  { id: "chain", name: "Challenge Chain", icon: "➜", diffs: 6, seconds: 120, hints: 1, lives: 0, blurb: "clear boards to extend time" },
   { id: "micro", name: "Micro Differences", icon: "◎", diffs: 10, seconds: 0, hints: 2, lives: 0, blurb: "tiny changes, dense scenes" },
   { id: "giant", name: "Giant Props", icon: "▲", diffs: 6, seconds: 0, hints: 2, lives: 0, blurb: "few props, huge and sneaky" },
   { id: "nohint", name: "No-Hint Honor", icon: "★", diffs: 8, seconds: 240, hints: 0, lives: 0, blurb: "pure eyes, double stars" },

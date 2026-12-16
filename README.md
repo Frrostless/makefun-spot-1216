@@ -6,7 +6,7 @@
 
 DIFFERENCE DISTRICT — spot what changed between twin pictures · 864 boards · 27 districts · 18 tricks · 12 modes · 72 achievements. Two near-identical painted scenes sit side by side; click every spot where they disagree and a green ring marks it on both, while the counter shows how many differences remain.
 
-Every board is seeded and painted in code: 27 districts (Neon Harbor, Paper Kyoto, Clockwork Arcade, Mirror City and 23 more) with 32 boards each, dense vector props, and 18 named difference tricks — recolor, vanish, arrive, resize, nudge, flip, tilt, relabel, twin, shadow, stripes, ghost, swap, glow, outline, hop, spin and crown. Twelve modes cover a relaxed district tour, 90-second blitz, zen garden, three-strikes survival, endless street, daily board, pass-and-play duel, challenge chain, micro differences, giant props, no-hint honor and a 27-district marathon, with streak multipliers, hint costs, star ratings, synthesized sound and 72 achievements saved in the browser.
+Every board is seeded and painted in code: 27 districts (Neon Harbor, Paper Kyoto, Clockwork Arcade, Mirror City and 23 more) with 32 boards each, props anchored to each scene — sky, rooftops, street and plaza, and 18 named difference tricks — recolor, vanish, arrive, resize, nudge, flip, tilt, relabel, twin, shadow, stripes, ghost, swap, glow, outline, hop, spin and crown. Twelve modes cover a relaxed district tour, 90-second blitz, zen garden, three-strikes survival, endless street, daily board, pass-and-play duel, challenge chain, micro differences, giant props, no-hint honor and a 27-district marathon, with streak multipliers, hint costs, star ratings, synthesized sound and 72 achievements saved in the browser.
 
 ## Run it
 

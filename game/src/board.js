@@ -1,5 +1,8 @@
-// Seeded board generation and vector prop painting.
-// A board is a list of props; the right picture is the same list with N tricks applied.
+// Seeded board generation: props anchored to a scene, not floating in soup.
+// Every prop sits on a shelf of the picture — sky, rooftops, street, plaza —
+// chosen by what the prop is, so a boat rests on the water line, a lantern
+// hangs over the lane and a cat sits on the pavement. The right picture is
+// the same anchored list with N tricks applied.
 import { DISTRICTS, PALETTES, TRICKS, BOARDS_PER_DISTRICT } from "./data.js";
 
 export function hashSeed(text) {
@@ -20,44 +23,104 @@ export function rngFrom(seed) {
 
 const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length) % arr.length];
 
+// Which shelf of the scene a prop belongs on. Sky things fly, roof things
+// perch on the buildings, everything else stands on the ground.
+const SKY_KINDS = new Set(["sun", "moon", "star", "cloud", "bird", "gull", "balloon",
+  "planet", "rocket", "bat", "bee", "firefly", "cabin", "peak"]);
+const ROOF_KINDS = new Set(["lantern", "sign", "flag", "window", "antenna", "chimney",
+  "bell", "owl", "torii", "wheel", "gear", "hoop", "arrow", "letter", "ticket", "umbrella"]);
+
+// Scene shelves, back to front: baseline y (prop centre), size depth factor,
+// and how many props the shelf holds on a normal board.
+const SHELVES = [
+  { zone: "sky", y: 0.17, depth: 0.82, slots: 5 },
+  { zone: "roof", y: 0.40, depth: 0.92, slots: 7 },
+  { zone: "back", y: 0.60, depth: 1.0, slots: 8 },
+  { zone: "mid", y: 0.76, depth: 1.14, slots: 8 },
+  { zone: "front", y: 0.90, depth: 1.18, slots: 6 },
+];
+
+function zoneOf(kind) {
+  if (SKY_KINDS.has(kind)) return "sky";
+  if (ROOF_KINDS.has(kind)) return "roof";
+  return "ground";
+}
+
+// Blend a palette colour toward the district's sky so props belong to the
+// scene's light instead of shouting neon over it.
+function tint(hex, toward, amount) {
+  const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const b = [1, 3, 5].map((i) => parseInt(toward.slice(i, i + 2), 16));
+  return "#" + a.map((v, i) =>
+    Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("");
+}
+
 export function makeBoard(districtIndex, boardIndex, mode) {
   const district = DISTRICTS[districtIndex % DISTRICTS.length];
   const seedText = mode.id === "daily"
     ? `daily-${new Date().toISOString().slice(0, 10)}`
     : `${district.name}#${boardIndex}#${mode.id}`;
   const rnd = rngFrom(hashSeed(seedText));
-  const palette = PALETTES[Math.floor(rnd() * PALETTES.length)];
-  const dense = mode.id === "micro" ? 58 : mode.id === "giant" ? 26 : 44;
-  const scale = mode.id === "giant" ? 1.45 : mode.id === "micro" ? 0.78 : 1;
+  const rawPalette = PALETTES[Math.floor(rnd() * PALETTES.length)];
+  const palette = rawPalette.map((c) => tint(c, district.sky[1], 0.22));
+  const dense = mode.id === "micro" ? 1.35 : mode.id === "giant" ? 0.62 : 1;
+  const scale = mode.id === "giant" ? 1.4 : mode.id === "micro" ? 0.8 : 1;
 
-  // Jittered grid placement keeps props readable and non-overlapping.
-  const cols = 8, rows = 6, props = [];
-  const cells = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([c, r]);
-  for (let i = cells.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [cells[i], cells[j]] = [cells[j], cells[i]];
-  }
-  for (let i = 0; i < Math.min(dense, cells.length); i++) {
-    const [c, r] = cells[i];
-    props.push({
-      id: i,
-      kind: pick(rnd, district.props),
-      x: 0.07 + (c + 0.18 + rnd() * 0.64) * (0.86 / cols),
-      y: 0.16 + (r + 0.2 + rnd() * 0.6) * (0.72 / rows),
-      size: (0.032 + rnd() * 0.02) * scale,
-      color: pick(rnd, palette),
-      color2: pick(rnd, palette),
-      glyph: district.glyphs[Math.floor(rnd() * district.glyphs.length)],
-      flip: rnd() < 0.5 ? 1 : -1,
-      tilt: (rnd() - 0.5) * 0.14,
-      shadow: rnd() < 0.75,
-      stripes: rnd() < 0.3,
-      alpha: 1,
-      glow: false,
-      outline: rnd() < 0.45,
-      crown: rnd() < 0.18,
-    });
+  // Anchored placement: each shelf takes props that belong there, spread
+  // across the width with jitter, nearer shelves drawn bigger (depth).
+  const byZone = { sky: [], roof: [], ground: [] };
+  for (const kind of district.props) byZone[zoneOf(kind)].push(kind);
+  const props = [];
+  let nextId = 0;
+  for (const shelf of SHELVES) {
+    const pool = shelf.zone === "sky" ? byZone.sky
+      : shelf.zone === "roof" ? [...byZone.roof, ...byZone.sky]
+      : byZone.ground;
+    const kinds = pool.length ? pool
+      : shelf.zone === "sky" ? byZone.roof
+      : shelf.zone === "roof" ? byZone.ground
+      : byZone.roof;
+    const slots = Math.max(3, Math.round(shelf.slots * dense));
+    // Evenly spaced columns, shuffled, so props never pile on one spot.
+    const cols = Array.from({ length: slots }, (_, i) => i);
+    for (let i = cols.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [cols[i], cols[j]] = [cols[j], cols[i]];
+    }
+    // Draw kinds from a shuffled deck so a shelf shows variety, not five
+    // copies of the same sign.
+    let deck = [];
+    const drawKind = () => {
+      if (!deck.length) {
+        deck = [...kinds];
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(rnd() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+      }
+      return deck.pop();
+    };
+    for (const c of cols) {
+      props.push({
+        id: nextId++,
+        kind: drawKind(),
+        zone: shelf.zone,
+        x: 0.06 + ((c + 0.22 + rnd() * 0.56) / slots) * 0.88,
+        y: shelf.y + (rnd() - 0.5) * 0.035,
+        size: (0.030 + rnd() * 0.013) * scale * shelf.depth,
+        color: pick(rnd, palette),
+        color2: pick(rnd, palette),
+        glyph: district.glyphs[Math.floor(rnd() * district.glyphs.length)],
+        flip: rnd() < 0.5 ? 1 : -1,
+        tilt: (rnd() - 0.5) * 0.1,
+        shadow: shelf.zone !== "sky" && rnd() < 0.85,
+        stripes: rnd() < 0.22,
+        alpha: 1,
+        glow: false,
+        outline: rnd() < 0.12,
+        crown: rnd() < 0.14,
+      });
+    }
   }
 
   const diffCount = Math.min(mode.diffs + Math.floor(boardIndex / 12), 12);
@@ -83,7 +146,7 @@ export function makeBoard(districtIndex, boardIndex, mode) {
       id: k, propId: target.id, trick: trick.id, trickName: trick.name,
       x: trick.id === "vanish" ? before.x : target.x,
       y: trick.id === "vanish" ? before.y : target.y,
-      r: Math.max(target.size, before.size) * 1.9 + 0.012,
+      r: Math.max(target.size, before.size) * 1.35 + 0.008,
       found: false,
     });
   }
@@ -99,7 +162,13 @@ function applyTrick(p, trick, rnd, palette, district, right) {
   switch (trick) {
     case "recolor": p.color = otherColor(); break;
     case "vanish": p.alpha = 0; break;
-    case "arrive": p.alpha = 1; p.color = otherColor(); p.kind = pick(rnd, district.props); p._arrived = true; break;
+    case "arrive": {
+      p.alpha = 1; p.color = otherColor(); p._arrived = true;
+      // The newcomer still belongs on its shelf: a sky slot gets a sky thing.
+      const kin = district.props.filter((k) => zoneOf(k) === zoneOf(p.kind) && k !== p.kind);
+      if (kin.length) p.kind = pick(rnd, kin);
+      break;
+    }
     case "resize": p.size *= rnd() < 0.5 ? 1.55 : 0.58; break;
     case "nudge": p.x += (rnd() < 0.5 ? -1 : 1) * 0.035; break;
     case "flip": p.flip *= -1; p.tilt += 0.22; break;
